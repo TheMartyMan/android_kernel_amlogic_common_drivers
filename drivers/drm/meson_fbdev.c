@@ -720,14 +720,12 @@ static int am_meson_drm_fbdev_probe(struct drm_fb_helper *helper,
 		return ret;
 	}
 
-	helper->fb = am_meson_drm_framebuffer_init(dev, &mode_cmd,
-						   fbdev->fb_gem);
-	if (IS_ERR(helper->fb)) {
+	fb = am_meson_fb_alloc(dev, &mode_cmd, fbdev->fb_gem);
+	if (IS_ERR(fb)) {
 		dev_err(dev->dev, "Failed to allocate DRM framebuffer.\n");
-		ret = PTR_ERR(helper->fb);
-		goto err_release_fbi;
+		return PTR_ERR(fb);
 	}
-	fb = helper->fb;
+	helper->fb = fb;
 
 	fbi->par = helper;
 	fbi->flags = FBINFO_FLAG_DEFAULT;
@@ -740,10 +738,6 @@ static int am_meson_drm_fbdev_probe(struct drm_fb_helper *helper,
 	am_meson_drm_fbdev_modeset_create(helper);
 
 	return 0;
-
-err_release_fbi:
-	drm_fb_helper_fini(helper);
-	return ret;
 }
 
 static const struct drm_fb_helper_funcs meson_drm_fb_helper_funcs = {
@@ -1255,8 +1249,10 @@ struct meson_drm_fbdev *am_meson_create_drm_fbdev(struct drm_device *dev,
 
 err_drm_fb_helper_fini:
 	drm_fb_helper_fini(helper);
+	if (helper->fb)
+		drm_framebuffer_put(helper->fb);
 err_free:
-	kfree(fbdev);
+	devm_kfree(dev->dev, fbdev);
 	fbdev = NULL;
 	DRM_INFO("create drm fbdev failed[%d]\n", ret);
 	return NULL;
@@ -1281,7 +1277,8 @@ int am_meson_drm_fbdev_init(struct drm_device *dev)
 	if (drmdev->primary_plane) {
 		drmdev->ui_config.overlay_flag = 0;
 		fbdev = am_meson_create_drm_fbdev(dev, drmdev->primary_plane);
-		fbdev->zorder = OSD_PLANE_BEGIN_ZORDER + drmdev->fbdev_zorder[0];
+		if (fbdev)
+			fbdev->zorder = OSD_PLANE_BEGIN_ZORDER + drmdev->fbdev_zorder[0];
 		DRM_INFO("create fbdev for primary plane [%p]\n", fbdev);
 	}
 
