@@ -17,20 +17,19 @@
 #include "usb_main.h"
 #include <linux/amlogic/module_merge.h>
 
-bool force_device_mode;
+bool force_device_mode = true;
 module_param_named(otg_device, force_device_mode,
 		bool, 0644);
-static char otg_mode_string[2] = "0";
 struct dentry *amlogic_usb_debugfs_root;
 
+/*
+ * 0 is the boot loader's default, which it also restores on the first boot
+ * after an A/B update, so it does not mean that somebody wants host mode.
+ * Use device mode unless host mode was asked for with 2.
+ */
 static int force_otg_mode(char *s)
 {
-	if (s)
-		snprintf(otg_mode_string, 2, "%s", s);
-	if (strncmp(otg_mode_string, "0", 1) == 0)
-		force_device_mode = 0;
-	else
-		force_device_mode = 1;
+	force_device_mode = !s || strcmp(s, "2") != 0;
 	return 0;
 }
 __setup("otg_device=", force_otg_mode);
