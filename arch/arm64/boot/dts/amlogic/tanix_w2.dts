@@ -1562,6 +1562,17 @@
 &CPU2 { next-level-cache = <&w2_l2>; };
 &CPU3 { next-level-cache = <&w2_l2>; };
 
+/*
+ * CPU hot-unplug cooling in the 5.15 binding: the driver reads cluster_core_num/cluster_cores, not the 5.4-era
+ * cluster_id of meson-s4.dtsi (registration failed). CPU0, the boot CPU, is never unplugged. As on stock, no
+ * thermal zone maps this device; it is registered, the trips keep using cpufreq and GPU cooling.
+ */
+&{/meson-cooldev@0/cooling_devices/cpucore_cool_cluster0} {
+	/delete-property/ cluster_id;
+	cluster_core_num = <3>;
+	cluster_cores = <1 2 3>;
+};
+
 /*if you want to use vdin just modify status to "ok"*/
 &vdin0 {
 	/*compatible = "amlogic, vdin-sc2";*/
