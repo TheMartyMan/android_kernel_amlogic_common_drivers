@@ -1373,7 +1373,21 @@
 	mmc-hs200-1_8v;
 //	mmc-hs400-1_8v;
 	max-frequency = <100000000>;	/* stock: 100 MHz */
-	src_clk_rate = <1179648000>;	/* stock: 0x46500000 */
+	/*
+	 * High-speed source clock: the fixed 1 GHz FCLK_DIV2 instead of the HIFI PLL of meson-s4.dtsi.
+	 * The stock (Android R) boot loader leaves the HIFI PLL unconfigured and its S4 rate operations are
+	 * read-only in this kernel (5.4 programmed it itself); switching the eMMC clock to it for HS200/HS400
+	 * stops the whole SoC on the W2, right after the bus-width check and before tuning.
+	 * src_clk_rate equals the FCLK_DIV2 rate, so the driver's clk_set_rate() does not change it.
+	 */
+	clocks = <&clkc CLKID_NAND>,
+		 <&clkc CLKID_SD_EMMC_C_CLK_MUX>,
+		 <&clkc CLKID_SD_EMMC_C_CLK>,
+		 <&xtal>,
+		 <&clkc CLKID_FCLK_DIV2>,
+		 <&clkc CLKID_FCLK_DIV2>;
+	clock-names = "core", "mux0", "mux1", "clkin0", "clkin1", "clkin2";
+	src_clk_rate = <1000000000>;
 	tx_delay = <0xa>;		/* stock */
 	non-removable;
 	disable-wp;
