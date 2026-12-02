@@ -2780,9 +2780,3 @@ void __exit msync_exit(void)
 	media_info_unregister_event(&sync.msync_minfo_notifier);
 #endif
 }
-
-#ifndef MODULE
-module_init(msync_init);
-module_exit(msync_exit);
-MODULE_LICENSE("GPL");
-#endif
