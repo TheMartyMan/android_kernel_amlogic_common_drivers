@@ -330,6 +330,7 @@
 		cma_mode = <1>;
 		/*1:720P_NV21 2:1080P_NV21 3:4K_NV21*/
 		codec_mm_alloc = <1>;
+		support_4k = <0>;	/* as stock (absent there: driver default 0); 4K needs codec_mm_alloc 3 */
 	};
 
 	amlvideo2_1 {
@@ -340,6 +341,7 @@
 		cma_mode = <1>;
 		/*1:720P_NV21 2:1080P_NV21 3:4K_NV21*/
 		codec_mm_alloc = <1>;
+		support_4k = <0>;	/* as stock (absent there: driver default 0); 4K needs codec_mm_alloc 3 */
 	};
 
 	ppmgr {
