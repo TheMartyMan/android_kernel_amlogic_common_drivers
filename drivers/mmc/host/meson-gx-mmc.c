@@ -4117,13 +4117,14 @@ void add_dtbkey(struct work_struct *work)
 	struct mmc_host *mmc = mmc_from_priv(host);
 
 	if (mmc->card) {
-		emmc_key_init(mmc->card, &ret);
-		if (ret)
-			pr_err("%s:%d,emmc_key_init fail\n", __func__, __LINE__);
-
-		amlmmc_dtb_init(mmc->card, &ret);
-		if (ret)
-			pr_err("%s:%d,amlmmc_dtb_init fail\n", __func__, __LINE__);
+		if (!IS_BUILTIN(CONFIG_AMLOGIC_DTS_PARTITION)) {
+			emmc_key_init(mmc->card, &ret);
+			if (ret)
+				pr_err("emmc_key_init failed: %d\n", ret);
+			amlmmc_dtb_init(mmc->card, &ret);
+			if (ret)
+				pr_err("amlmmc_dtb_init failed: %d\n", ret);
+		}
 		amlmmc_write_tuning_para(mmc->card, MMC_TUNING_OFFSET);
 	} else {
 		schedule_delayed_work(&host->dtbkey, 50);
@@ -4397,7 +4398,8 @@ static int meson_mmc_probe(struct platform_device *pdev)
 		sdio_host = mmc;
 	}
 
-	if (aml_card_type_mmc(host)) {
+	if (aml_card_type_mmc(host) &&
+	    (!IS_BUILTIN(CONFIG_AMLOGIC_DTS_PARTITION) || host->save_para)) {
 		INIT_DELAYED_WORK(&host->dtbkey, add_dtbkey);
 		schedule_delayed_work(&host->dtbkey, 50);
 	}

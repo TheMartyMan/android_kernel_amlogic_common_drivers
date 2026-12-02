@@ -495,6 +495,11 @@ void amlmmc_dtb_init(struct mmc_card *card, int *retp)
 	if (!IS_ERR_OR_NULL(dtb_dev))
 		goto exit;
 
+	if (get_reserve_partition_off_from_tbl() < 0) {
+		*retp = -ENODEV;
+		goto exit;
+	}
+
 	card_dtb = card;
 	pr_debug("%s: register dtb chardev", __func__);
 
