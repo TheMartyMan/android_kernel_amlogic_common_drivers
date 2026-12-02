@@ -6135,8 +6135,19 @@ static struct platform_driver osd_driver = {
 
 int __init osd_init_module(void)
 {
+	struct device_node *np;
 	char *option;
 	int r;
+
+	if (of_have_populated_dt()) {
+		for_each_matching_node(np, meson_fb_dt_match) {
+			if (of_device_is_available(np))
+				break;
+		}
+		if (!np)
+			return -ENODEV;
+		of_node_put(np);
+	}
 
 	if (fb_get_options("meson-fb", &option)) {
 		osd_log_err("failed to get meson-fb options!\n");
