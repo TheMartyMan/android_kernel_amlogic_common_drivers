@@ -1594,6 +1594,9 @@
 
 &vdin1 {
 	/*compatible = "amlogic, vdin-sc2";*/
+	/* the clocks vdin0 has in meson-s4.dtsi; the driver needs both for every VDIN instance */
+	clocks = <&clkc CLKID_FCLK_DIV5>, <&clkc CLKID_VDIN_MEAS_GATE>;
+	clock-names = "fclk_div5", "cts_vdin_meas_clk";
 	memory-region = <&vdin1_cma_reserved>;
 	/*status = "disabled";*/
 	/*vdin write mem color depth support:
