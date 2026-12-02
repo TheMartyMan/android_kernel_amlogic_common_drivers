@@ -744,6 +744,9 @@ static ssize_t vout_debug_vs_meas_store(struct class *class,
 	if (ret)
 		return -EINVAL;
 
+	if (temp > 0 && !vsync_irq)
+		return -ENODEV;
+
 	if (temp > 0)
 		vs_meas_en = 1;
 	else
@@ -1145,11 +1148,14 @@ static void aml_vout_get_dt_info(struct platform_device *pdev)
 		vsync_irq = res->start;
 		if (request_irq(vsync_irq, vout_vsync_irq_handler, IRQF_SHARED,
 				"vout_vsync", (void *)&vsync_irq)) {
+			vsync_irq = 0;
 			VOUTERR("%s: can't request vout_vsync\n", __func__);
 		}
-	} else {
+	} else if (vs_meas_en) {
 		VOUTERR("%s: can't get vsync irq\n", __func__);
 	}
+	if (!vsync_irq)
+		vs_meas_en = 0;
 }
 
 /*****************************************************************
@@ -1185,8 +1191,10 @@ static int aml_vout_probe(struct platform_device *pdev)
 
 static int aml_vout_remove(struct platform_device *pdev)
 {
-	if (vsync_irq)
+	if (vsync_irq) {
 		free_irq(vsync_irq, (void *)&vsync_irq);
+		vsync_irq = 0;
+	}
 
 #ifdef CONFIG_AMLOGIC_LEGACY_EARLY_SUSPEND
 	unregister_early_suspend(&early_suspend);
