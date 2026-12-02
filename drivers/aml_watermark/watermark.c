@@ -155,7 +155,7 @@ static u32 get_frame_rate(void)
 	return frame_rate;
 }
 
-static void init_watermark_status(void)
+static int init_watermark_status(void)
 {
 	struct arm_smccc_res vxwm;
 	struct arm_smccc_res ngwm;
@@ -177,6 +177,14 @@ static void init_watermark_status(void)
 		DEBUG("ngwm is enable");
 	else
 		DEBUG("ngwm is disable");
+
+	if (g_wm_sts.vxwm_enabled || g_wm_sts.ngwm_enabled)
+		return 0;
+	if ((u32)vxwm.a0 == U32_MAX && (u32)ngwm.a0 == U32_MAX)
+		return -EOPNOTSUPP;
+
+	ERROR("no active backend (vx=%#x ng=%#x)", (u32)vxwm.a0, (u32)ngwm.a0);
+	return -EINVAL;
 }
 
 static bool has_vxwm_plugin(void)
@@ -470,12 +478,11 @@ static int __init aml_watermark_driver_init(void)
 {
 	int res = 0;
 
-	init_watermark_status();
-	if (!g_wm_sts.vxwm_enabled && !g_wm_sts.ngwm_enabled) {
-		ERROR("vxwm and ngwm both are disabled");
-		res = -EINVAL;
-		goto err;
-	}
+	res = init_watermark_status();
+	if (res == -EOPNOTSUPP)
+		return 0;
+	if (res)
+		return res;
 
 	if (alloc_chrdev_region(&g_wm_dev.dev_id, 0, 1, DRIVER_NAME) < 0) {
 		ERROR("failed to alloc char dev region");
@@ -536,6 +543,9 @@ module_init(aml_watermark_driver_init);
 
 static void __exit aml_watermark_driver_exit(void)
 {
+	if (!g_wm_sts.vxwm_enabled && !g_wm_sts.ngwm_enabled)
+		return;
+
 	device_destroy(g_wm_dev.class, g_wm_dev.dev_id);
 	unregister_chrdev_region(g_wm_dev.dev_id, 1);
 	class_destroy(g_wm_dev.class);
