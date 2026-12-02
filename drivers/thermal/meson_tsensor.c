@@ -478,8 +478,9 @@ static int r1p1_tsensor_read(struct meson_tsensor_data *data)
 		pr_debug("%s  vall: %u, cnt: %u\n",
 			 __func__, value_all, cnt);
 	} else {
-		pr_info("%s  valid cnt is 0, tvalue:%d\n", __func__, tvalue);
-		tvalue = 0;
+		if (!IS_ERR_OR_NULL(data->tzd))
+			dev_warn_ratelimited(data->dev, "no valid temperature samples\n");
+		return -EAGAIN;
 	}
 	return tvalue;
 }
@@ -545,13 +546,18 @@ __setup("tsensor_debug=", get_tsensor_debug_enable);
 static int meson_get_temp(void *p, int *temp)
 {
 	struct meson_tsensor_data *data = p;
+	int code;
 
 	if (!data->tsensor_read)
 		return -EINVAL;
 
 	mutex_lock(&data->lock);
-	*temp = code_to_temp(data, data->tsensor_read(data));
+	code = data->tsensor_read(data);
+	if (code >= 0)
+		*temp = code_to_temp(data, code);
 	mutex_unlock(&data->lock);
+	if (code < 0)
+		return code;
 	if (g_tsensor_debug_enable)
 		pr_info("[%s %d]-temp[id:%d]:%d\n", __func__, __LINE__, data->id, *temp);
 	return 0;
