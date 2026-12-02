@@ -183,9 +183,9 @@ static int parse_hdmitx_hdr_priority(char *str)
 	int err;
 	u32 value;
 
-	if (!str) {
+	if (!str || !*str) {
 		tx_params.hdr_mask = 0;
-		return -EINVAL;
+		return 1;
 	}
 
 	err = kstrtou32(str, 10, &value);
