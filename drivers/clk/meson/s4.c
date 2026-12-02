@@ -882,6 +882,36 @@ static int meson_clk_pll_wait_lock(struct clk_hw *hw)
 	return -ETIMEDOUT;
 }
 
+/*
+ * True if the HIFI PLL is enabled, locked and has the M/N/OD and frac of the
+ * last CTRL0/CTRL1 values in its init sequence.
+ */
+static bool meson_s4_clk_hifi_pll_runs_init_setting(struct clk_regmap *clk,
+						     struct meson_clk_pll_data *pll)
+{
+	const unsigned int ctrl0_rate = GENMASK(17, 16) | GENMASK(14, 10) |
+					GENMASK(7, 0);	/* od, n, m */
+	const unsigned int ctrl1_frac = GENMASK(18, 0);
+	unsigned int ctrl0 = 0, ctrl1 = 0, want0 = 0, want1 = 0, i;
+
+	if (!meson_parm_read(clk->map, &pll->en) ||
+	    !meson_parm_read(clk->map, &pll->l))
+		return false;
+
+	for (i = 0; i < pll->init_count; i++) {
+		if (pll->init_regs[i].reg == ANACTRL_HIFIPLL_CTRL0)
+			want0 = pll->init_regs[i].def;
+		else if (pll->init_regs[i].reg == ANACTRL_HIFIPLL_CTRL1)
+			want1 = pll->init_regs[i].def;
+	}
+
+	regmap_read(clk->map, ANACTRL_HIFIPLL_CTRL0, &ctrl0);
+	regmap_read(clk->map, ANACTRL_HIFIPLL_CTRL1, &ctrl1);
+
+	return (ctrl0 & ctrl0_rate) == (want0 & ctrl0_rate) &&
+	       (ctrl1 & ctrl1_frac) == (want1 & ctrl1_frac);
+}
+
 static int meson_s4_clk_hifi_pll_init(struct clk_hw *hw)
 {
 	struct clk_regmap *clk = to_clk_regmap(hw);
@@ -891,13 +921,23 @@ static int meson_s4_clk_hifi_pll_init(struct clk_hw *hw)
 	 * Do not init pll
 	 * 1. it will gate pll which is needed in RTOS
 	 * 2. it will gate sys pll who is feeding CPU
+	 *
+	 * These ops have no set_rate: the audio drivers expect the PLL at the
+	 * setting of the init sequence (1179.648 MHz, src-clk-freq in the DT).
+	 * Older firmware (e.g. Android R U-Boot) does not set it up and leaves
+	 * it off, or at the rate of the previously booted kernel after a warm
+	 * reboot, so only keep a PLL that already runs with that setting.
 	 */
-	if (pll->flags & CLK_MESON_PLL_IGNORE_INIT) {
-		pr_warn("ignore %s clock init\n", clk_hw_get_name(hw));
+	if ((pll->flags & CLK_MESON_PLL_IGNORE_INIT) &&
+	    meson_s4_clk_hifi_pll_runs_init_setting(clk, pll)) {
+		pr_info("keep %s: already running at its init setting\n",
+			clk_hw_get_name(hw));
 		return 0;
 	}
 
 	if (pll->init_count) {
+		pr_info("%s: not set up by firmware, programming its init setting\n",
+			clk_hw_get_name(hw));
 		meson_parm_write(clk->map, &pll->rst, 1);
 		regmap_multi_reg_write(clk->map, pll->init_regs,
 				       pll->init_count);
