@@ -1396,6 +1396,8 @@
 	src_clk_rate = <1000000000>;
 	tx_delay = <0xa>;		/* stock */
 	non-removable;
+	no-sd;		/* soldered eMMC: skip the SD and SDIO identification commands (CMD8/CMD5/CMD55 timeouts) */
+	no-sdio;
 	disable-wp;
 
 //	mmc-pwrseq = <&emmc_pwrseq>;
