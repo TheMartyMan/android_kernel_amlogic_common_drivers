@@ -3883,10 +3883,15 @@ static int dim_probe(struct platform_device *pdev)
 	int ret = 0;
 	struct di_dev_s *di_devp = NULL;
 	int i;
+	int aisr_irq;
 	const struct of_device_id *match;
 	struct di_data_l_s *pdata;
 
 	dbg_mem("%s:\n", __func__);
+
+	aisr_irq = platform_get_irq_byname_optional(pdev, "aisr_irq");
+	if (aisr_irq < 0 && aisr_irq != -ENXIO)
+		return aisr_irq;
 
 	/*move from init to here*/
 	di_pdev = kzalloc(sizeof(*di_pdev), GFP_KERNEL);
@@ -3996,9 +4001,7 @@ static int dim_probe(struct platform_device *pdev)
 	di_devp->post_irq = irq_of_parse_and_map(pdev->dev.of_node, 1);
 	dbg_mem("post_irq:%d\n",	di_devp->post_irq);
 
-	di_devp->aisr_irq = -ENXIO;
-
-	di_devp->aisr_irq = platform_get_irq_byname(pdev, "aisr_irq");
+	di_devp->aisr_irq = aisr_irq;
 	if (di_devp->aisr_irq  == -ENXIO)
 		dbg_mem("no aisr_irq\n");
 	else
