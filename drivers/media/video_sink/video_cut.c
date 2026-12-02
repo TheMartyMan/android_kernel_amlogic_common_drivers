@@ -9121,7 +9121,6 @@ static struct class_attribute amvideo_poll_class_attrs[] = {
 	__ATTR_RO(frc_delay),
 #endif
 #endif
-	__ATTR_NULL
 };
 
 static struct class *amvideo_class;
