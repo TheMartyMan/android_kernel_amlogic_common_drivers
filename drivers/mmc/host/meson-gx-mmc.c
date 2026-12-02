@@ -1313,7 +1313,7 @@ tuning:
 
 void sdio_get_card(struct mmc_host *host, struct mmc_card *card)
 {
-	if (!host->card)
+	if (!host->card && !mmc_card_mmc(card))
 		host->card = card;
 }
 
