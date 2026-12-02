@@ -844,7 +844,7 @@
 		pinctrl-names = "default";
 		//GPIOH_8(OD) Set:
 		// Output disable= Enable VCC5V
-		//gpio = <&gpio GPIOH_8 GPIO_ACTIVE_HIGH>;
+		gpio = <&gpio GPIOH_8 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
 		startup-delay-us = <70000>;
 		enable-active-high;
 		regulator-boot-on;
@@ -1153,45 +1153,30 @@
 
 	cpufreq-meson {
 		compatible = "amlogic, cpufreq-meson";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pwm_ao_d_pins3>;
 		status = "okay";
 	};
 
 }; /* end of / */
 
 &CPU0 {
-	/*set multi table cpufreq max*/
-	multi_tables_available;
-	operating-points-v2 = <&cpu_opp_table0>,
-			<&cpu_opp_table1>,
-			<&cpu_opp_table2>,
-			<&cpu_opp_table3>;
+	/delete-property/ cpu-idle-states;
 };
 
 &CPU1 {
-	/*set multi table cpufreq max*/
-	multi_tables_available;
-	operating-points-v2 = <&cpu_opp_table0>,
-			<&cpu_opp_table1>,
-			<&cpu_opp_table2>,
-			<&cpu_opp_table3>;
+	reg = <0x0 0x1>;
+	/delete-property/ cpu-idle-states;
 };
 
 &CPU2 {
-	/*set multi table cpufreq max*/
-	multi_tables_available;
-	operating-points-v2 = <&cpu_opp_table0>,
-			<&cpu_opp_table1>,
-			<&cpu_opp_table2>,
-			<&cpu_opp_table3>;
+	reg = <0x0 0x2>;
+	/delete-property/ cpu-idle-states;
 };
 
 &CPU3 {
-	/*set multi table cpufreq max*/
-	multi_tables_available;
-	operating-points-v2 = <&cpu_opp_table0>,
-			<&cpu_opp_table1>,
-			<&cpu_opp_table2>,
-			<&cpu_opp_table3>;
+	reg = <0x0 0x3>;
+	/delete-property/ cpu-idle-states;
 };
 
 &meson_fb {
@@ -1933,9 +1918,8 @@
 	 pinctrl-names = "default", "clk-gate";
 	 bus-width = <4>;
 	 cap-sd-highspeed;
-	 sd-uhs-sdr50;
 	 non-removable;
-	 max-frequency = <100000000>;
+	 max-frequency = <25000000>;
 	 disable-wp;
 	 cap-sdio-irq;
 	 keep-power-in-suspend;
@@ -2030,6 +2014,42 @@
 
 &vddcpu0 {
 	status = "okay";
+	pwms = <&pwm_AO_cd MESON_PWM_1 1250 0>;
+	regulator-min-microvolt = <720000>;
+	regulator-max-microvolt = <1020000>;
+	max-duty-cycle = <1250>;
+	/* Voltage Duty-Cycle */
+	voltage-table = <1020000 0>,
+		<1010000 3>,
+		<1000000 6>,
+		<990000 10>,
+		<980000 13>,
+		<970000 16>,
+		<960000 20>,
+		<950000 23>,
+		<940000 26>,
+		<930000 30>,
+		<920000 33>,
+		<910000 36>,
+		<900000 40>,
+		<890000 43>,
+		<880000 46>,
+		<870000 50>,
+		<860000 53>,
+		<850000 56>,
+		<840000 60>,
+		<830000 63>,
+		<820000 67>,
+		<810000 70>,
+		<800000 73>,
+		<790000 76>,
+		<780000 80>,
+		<770000 83>,
+		<760000 86>,
+		<750000 90>,
+		<740000 93>,
+		<730000 96>,
+		<720000 100>;
 };
 
 &pinctrl_audio {
