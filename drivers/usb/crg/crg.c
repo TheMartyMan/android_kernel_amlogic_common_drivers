@@ -391,14 +391,15 @@ static int crg_probe(struct platform_device *pdev)
 
 	pm_runtime_forbid(dev);
 
+	/* crg_core_init() switches on dr_mode: set it first, as crg_drd.c does */
+	crg->maximum_speed = USB_SPEED_HIGH;
+	crg->dr_mode = USB_DR_MODE_HOST;
+
 	ret = crg_core_init(crg);
 	if (ret) {
 		dev_err(dev, "failed to initialize core\n");
 		goto err0;
 	}
-
-	crg->maximum_speed = USB_SPEED_HIGH;
-	crg->dr_mode = USB_DR_MODE_HOST;
 
 	/* Check the maximum_speed parameter */
 	switch (crg->maximum_speed) {
