@@ -1112,7 +1112,7 @@ struct class *init_ppmgr_cls(void)
 	ret = class_register(&ppmgr_class);
 	if (ret < 0) {
 		PPMGRDRV_ERR("error create ppmgr class\n");
-		return NULL;
+		return ERR_PTR(ret);
 	}
 	return &ppmgr_class;
 }
@@ -1261,13 +1261,16 @@ int init_ppmgr_device(void)
 	PPMGRDRV_INFO("ppmgr_dev major:%d\n", ret);
 
 	ppmgr_device.cla = init_ppmgr_cls();
-	if (IS_ERR_OR_NULL(ppmgr_device.cla))
-		return -1;
+	if (IS_ERR(ppmgr_device.cla)) {
+		ret = PTR_ERR(ppmgr_device.cla);
+		goto unregister_chrdev;
+	}
 	ppmgr_device.dev = device_create(ppmgr_device.cla, NULL,
 					 MKDEV(ppmgr_device.major, 0),
 					 NULL, "ppmgr");
 	if (IS_ERR(ppmgr_device.dev)) {
 		PPMGRDRV_ERR("create ppmgr device error\n");
+		ret = PTR_ERR(ppmgr_device.dev);
 		goto unregister_dev;
 	}
 	ppmgr_register();
@@ -1277,7 +1280,9 @@ int init_ppmgr_device(void)
 
 unregister_dev:
 	class_unregister(ppmgr_device.cla);
-	return -1;
+unregister_chrdev:
+	unregister_chrdev(ppmgr_device.major, ppmgr_device.name);
+	return ret;
 }
 
 int uninit_ppmgr_device(void)
@@ -1312,12 +1317,18 @@ static int ppmgr_driver_probe(struct platform_device *pdev)
 	int ret;
 	int irq;
 
-	r = of_reserved_mem_device_init(&pdev->dev);
+	if (of_find_property(pdev->dev.of_node, "memory-region", NULL)) {
+		r = of_reserved_mem_device_init(&pdev->dev);
+		if (r)
+			return r;
+	}
 	ppmgr_device.pdev = pdev;
-	init_ppmgr_device();
-
-	if (r == 0)
-		PPMGRDRV_INFO("%s done\n", __func__);
+	r = init_ppmgr_device();
+	if (r) {
+		ppmgr_device.pdev = NULL;
+		of_reserved_mem_device_release(&pdev->dev);
+		return r;
+	}
 
 	irq = irq_of_parse_and_map(pdev->dev.of_node, 0);
 	pr_info("ppmgr driver probe: irq:%d\n", irq);
@@ -1388,6 +1399,8 @@ static int ppmgr_drv_remove(struct platform_device *plat_dev)
 	/*rtc_device_unregister(rtc);*/
 	/*device_remove_file(&plat_dev->dev, &dev_attr_irq);*/
 	uninit_ppmgr_device();
+	of_reserved_mem_device_release(&plat_dev->dev);
+	ppmgr_device.pdev = NULL;
 	return 0;
 }
 

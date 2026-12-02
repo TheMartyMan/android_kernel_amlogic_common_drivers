@@ -163,12 +163,6 @@
 			alignment = <0x0 0x400000>;
 		};
 
-		/*  POST PROCESS MANAGER */
-		ppmgr_reserved:linux,ppmgr {
-			compatible = "shared-dma-pool";
-			size = <0x0>;
-		};
-
 		codec_mm_cma:linux,codec_mm_cma {
 			compatible = "shared-dma-pool";
 			reusable;
@@ -350,7 +344,6 @@
 
 	ppmgr {
 		compatible = "amlogic, ppmgr";
-		memory-region = <&ppmgr_reserved>;
 		dev_name = "ppmgr";
 		status = "okay";
 	};
