@@ -1655,6 +1655,11 @@ static void cvbsout_get_config(struct device *dev)
 static void cvbsout_clktree_probe(struct device *dev)
 {
 	cvbs_drv->clk_gate_state = 0;
+	/* S4 programs ENCI and VDAC directly in enc_clk_config.c. */
+	if (cvbs_cpu_type() == CVBS_CPU_TYPE_S4 &&
+	    !of_find_property(dev->of_node, "clocks", NULL))
+		return;
+
 	cvbs_drv->venci_top_gate = devm_clk_get(dev, "venci_top_gate");
 	if (IS_ERR(cvbs_drv->venci_top_gate))
 		cvbs_log_err("error: %s: clk venci_top_gate\n", __func__);
@@ -1670,18 +1675,6 @@ static void cvbsout_clktree_probe(struct device *dev)
 	cvbs_drv->vdac_clk_gate = devm_clk_get(dev, "vdac_clk_gate");
 	if (IS_ERR(cvbs_drv->vdac_clk_gate))
 		cvbs_log_err("error: %s: clk vdac_clk_gate\n", __func__);
-}
-
-static void cvbsout_clktree_remove(struct device *dev)
-{
-	if (!IS_ERR(cvbs_drv->venci_top_gate))
-		devm_clk_put(dev, cvbs_drv->venci_top_gate);
-	if (!IS_ERR(cvbs_drv->venci_0_gate))
-		devm_clk_put(dev, cvbs_drv->venci_0_gate);
-	if (!IS_ERR(cvbs_drv->venci_1_gate))
-		devm_clk_put(dev, cvbs_drv->venci_1_gate);
-	if (!IS_ERR(cvbs_drv->vdac_clk_gate))
-		devm_clk_put(dev, cvbs_drv->vdac_clk_gate);
 }
 
 #ifdef CONFIG_OF
@@ -2151,7 +2144,6 @@ static int cvbsout_remove(struct platform_device *pdev)
 #ifdef CONFIG_AMLOGIC_VOUT_CC_BYPASS
 	free_irq(INT_VIU_VSYNC, (void *)"tvout_vsync");
 #endif
-	cvbsout_clktree_remove(&pdev->dev);
 
 	if (cvbs_drv->base_class) {
 		for (i = 0; i < ARRAY_SIZE(cvbs_attr); i++)
