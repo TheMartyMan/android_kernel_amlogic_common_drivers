@@ -1621,8 +1621,11 @@
 };
 
 &pwm_ef {
-	pinctrl-0 = <&pwm_e_pins1>;
-	pinctrl-names = "default";
+	/*
+	 * No pinctrl here: aml_wifi (meson-s4.dtsi) muxes GPIOX_16 to PWM E itself and sets channel 0 to the W1's
+	 * 32.768 kHz sleep clock (wifi_pwm_conf). Claiming the pin here as well made aml_wifi's probe fail ("pin
+	 * GPIOX_16 already requested"), so the W1 was never powered. Same as the LineageOS kvim1s board.
+	 */
 	status = "okay";
 };
 
