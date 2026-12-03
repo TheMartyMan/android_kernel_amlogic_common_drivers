@@ -150,6 +150,17 @@
 		};
 	};
 
+	gpioleds {
+		compatible = "gpio-leds";
+		status = "okay";
+
+		led_blue {
+			label = "led_blue";
+			gpios = <&gpio GPIOC_7 (GPIO_ACTIVE_HIGH | GPIO_OPEN_SOURCE)>;
+			default-state = "off";
+		};
+	};
+
 	pwmleds {
 		compatible = "pwm-leds";
 		status = "okay";
